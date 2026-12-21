@@ -1,0 +1,52 @@
+@baseUrl = http://localhost:3000/api
+@email = devanswers-{{$guid}}@example.com
+@password = demo-password-123
+@token = {{login.response.body.$.data.token}}
+@questionId = 6b2879d053efbb02c80fa762
+@tagId = {{getTags.response.body.$.data[0]._id}}
+
+### Register a user
+# @name register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "API Demo User",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Log in and obtain a token
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### List all questions
+GET {{baseUrl}}/questions
+
+### Get one question (run Create a question first)
+GET {{baseUrl}}/questions/{{questionId}}
+
+### Create a question (requires the javascript seed tag)
+# @name createQuestion
+POST {{baseUrl}}/questions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "How do I use the DevAnswers API?",
+  "description": "This question was created from requests.http.",
+  "tags": ["javascript"]
+}
+
+### List all tags
+# @name getTags
+GET {{baseUrl}}/tags
+
+### List questions for the first tag returned by List all tags
+GET {{baseUrl}}/tags/{{tagId}}/questions

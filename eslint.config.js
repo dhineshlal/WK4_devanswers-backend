@@ -25,6 +25,9 @@ export default [
                 {
                     '**/*.js': 'CAMEL_CASE',
                 },
+                {
+                    ignoreMiddleExtensions: true,
+                },
             ],
         },
     },
