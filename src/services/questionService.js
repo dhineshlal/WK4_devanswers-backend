@@ -26,15 +26,27 @@ const getQuestion = async (questionId) => {
     return question;
 };
 
-const resolveTags = async (tags) => {
+const resolveTags = async (tags, createMissing = false) => {
     if (!Array.isArray(tags) || tags.some((tag) => typeof tag !== 'string' || !tag.trim())) {
         throw createAppError('Tags must be an array of tag names', 400);
     }
 
     const tagNames = [...new Set(tags.map((tag) => tag.trim()))];
-    const foundTags = await Tag.find({ name: { $in: tagNames } });
-    if (foundTags.length !== tagNames.length) {
+    let foundTags = await Tag.find({ name: { $in: tagNames } });
+    const foundTagNames = new Set(foundTags.map((tag) => tag.name));
+    const missingTagNames = tagNames.filter((name) => !foundTagNames.has(name));
+    if (missingTagNames.length && !createMissing) {
         throw createAppError('One or more tags were not found', 400);
+    }
+
+    if (missingTagNames.length) {
+        const createdTags = await Tag.create(missingTagNames.map((name) => ({ name })));
+        foundTags = [...foundTags, ...createdTags];
+    }
+
+    if (createMissing) {
+        const tagsByName = new Map(foundTags.map((tag) => [tag.name, tag._id]));
+        return tagNames.map((name) => tagsByName.get(name));
     }
 
     return foundTags.map((tag) => tag._id);
@@ -75,7 +87,7 @@ export const createQuestionService = async ({ title, description, tags = [], aut
         throw createAppError('Title and description are required', 400);
     }
 
-    const tagIds = await resolveTags(tags);
+    const tagIds = await resolveTags(tags, true);
 
     const question = await Question.create({
         title: title.trim(),
@@ -118,7 +130,7 @@ export const updateQuestionService = async (questionId, updates, requester) => {
         question.description = updates.description.trim();
     }
     if (Object.hasOwn(updates, 'tags')) {
-        question.tags = await resolveTags(updates.tags);
+        question.tags = await resolveTags(updates.tags, true);
     }
 
     await question.save();

@@ -121,18 +121,23 @@ describe('Questions API', () => {
         expect(await Question.countDocuments()).toBe(0);
     });
 
-    it('rejects question creation with unknown tags without creating the question', async () => {
+    it('creates missing tags and returns them populated on a new question', async () => {
         const response = await request(app)
             .post('/api/questions')
             .set('Authorization', `Bearer ${token}`)
             .send({
                 title: 'New question',
                 description: 'Question details',
-                tags: ['not-a-tag'],
+                tags: ['javascript', 'nodejs'],
             });
 
-        expect(response.status).toBe(400);
-        expect(await Question.countDocuments()).toBe(0);
+        expect(response.status).toBe(201);
+        expect(response.body.data.tags.map(({ name }) => name)).toEqual(['javascript', 'nodejs']);
+        expect(await Tag.countDocuments()).toBe(2);
+        expect(await Question.countDocuments()).toBe(1);
+        expect((await Question.findOne()).tags.map(String)).toContain(
+            String((await Tag.findOne({ name: 'nodejs' }))._id),
+        );
     });
 
     it('allows the question owner to update question fields', async () => {
@@ -152,6 +157,28 @@ describe('Questions API', () => {
         expect(response.body.data.title).toBe('Updated title');
         expect(response.body.data.description).toBe('Original description');
         expect(String(response.body.data.author._id)).toBe(String(author._id));
+    });
+
+    it('updates tags from an array and creates missing tags', async () => {
+        const question = await Question.create({
+            title: 'Question title',
+            description: 'Question description',
+            author: author._id,
+            tags: [tag._id],
+        });
+
+        const response = await request(app)
+            .put(`/api/questions/${question._id}`)
+            .set('Authorization', `Bearer ${token}`)
+            .send({ tags: ['javascript', 'nodejs', 'db'] });
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.tags.map(({ name }) => name))
+            .toEqual(['javascript', 'nodejs', 'db']);
+        const updatedQuestion = await Question.findById(question._id);
+        const savedTags = await Tag.find({ name: { $in: ['javascript', 'nodejs', 'db'] } });
+        expect(updatedQuestion.tags.map(String).sort())
+            .toEqual(savedTags.map(({ _id }) => String(_id)).sort());
     });
 
     it('allows admins but rejects other users from updating a question', async () => {
