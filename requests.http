@@ -1,0 +1,125 @@
+@baseUrl = http://localhost:3000/api
+@email = admin@example.com
+@password = demopassword456
+@questionId = 6b2b69c43607818cd49108ba
+@token = {{login.response.body.$.data.token}}
+@createdQuestionId = {{createQuestion.response.body.$.data._id}}
+@createdAnswerId = {{createAnswer.response.body.$.data._id}}
+@tagId = {{getTags.response.body.$.data[0]._id}}
+
+### Register a user
+# @name register
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "API Demo Admin User",
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "isAdmin": true
+}
+
+### Log in and obtain a token
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### List all questions
+# @name listQuestions
+GET {{baseUrl}}/questions
+
+### Get one question (run Create a question first)
+# @name getQuestion
+GET {{baseUrl}}/questions/{{createdQuestionId}}
+
+### List all tags
+# @name getTags
+GET {{baseUrl}}/tags
+
+### List questions for the first tag returned by List all tags
+# @name getQuestionsByTag
+GET {{baseUrl}}/tags/{{tagId}}/questions
+
+### List answers for a question (public)
+# @name getAnswers
+GET {{baseUrl}}/questions/{{createdQuestionId}}/answers
+
+### Create a question (requires the javascript seed tag)
+# @name createQuestion
+POST {{baseUrl}}/questions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "This is a typescript demo question for validation",
+  "description": "This question was created from requests.http.",
+  "tags": "typescript, nodejs"
+}
+
+### Update a question (owner or admin; requires a question ID)
+# @name updateQuestion
+PUT {{baseUrl}}/questions/{{createdQuestionId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Updated demo question for validation of multiple tags with new tag creation",
+  "description": "This question was updated from requests.http.",
+  "tags": "javascript, nodejs, db"
+}
+
+### Upvote a question
+# @name upvoteQuestion
+POST {{baseUrl}}/questions/{{createdQuestionId}}/upvote
+Authorization: Bearer {{token}}
+
+### Downvote a question
+# @name downvoteQuestion
+POST {{baseUrl}}/questions/{{createdQuestionId}}/downvote
+Authorization: Bearer {{token}}
+
+### Create an answer (requires authentication)
+# @name createAnswer
+POST {{baseUrl}}/questions/{{createdQuestionId}}/answers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "answerText": "This is a first answer was created from requests.http."
+}
+
+### Update an answer (owner or admin)
+# @name updateAnswer
+PUT {{baseUrl}}/answers/{{createdAnswerId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "answerText": "This answer was updated from requests.http."
+}
+
+### Upvote an answer
+# @name upvoteAnswer
+POST {{baseUrl}}/answers/{{createdAnswerId}}/upvote
+Authorization: Bearer {{token}}
+
+### Downvote an answer
+# @name downvoteAnswer
+POST {{baseUrl}}/answers/{{createdAnswerId}}/downvote
+Authorization: Bearer {{token}}
+
+### Delete an answer (owner or admin)
+# @name deleteAnswer
+DELETE {{baseUrl}}/answers/{{createdAnswerId}}
+Authorization: Bearer {{token}}
+
+### Delete a question (owner or admin; run after other question requests)
+# @name deleteQuestion
+DELETE {{baseUrl}}/questions/{{createdQuestionId}}
+Authorization: Bearer {{token}}
+
