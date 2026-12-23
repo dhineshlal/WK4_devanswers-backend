@@ -1,20 +1,30 @@
+import mongoose from 'mongoose';
+import { createAppError } from '../utils/createAppError.js';
+
 export const handleVote = async (Model, id, userId, voteType) => {
+  if (!mongoose.isValidObjectId(id)) {
+    throw createAppError('Invalid question ID', 400);
+  }
+  if (voteType !== 'upvote' && voteType !== 'downvote') {
+    throw createAppError('Invalid vote type', 400);
+  }
+
   const document = await Model.findById(id);
   if (!document) {
-    throw new Error("Document not found");
+    throw createAppError('Question not found', 404);
   }
 
-  const hasUpvoted = document.upvotes.includes(userId);
-  const hasDownvoted = document.downvotes.includes(userId);
+  const userIdString = String(userId);
+  const hasUpvoted = document.upvotes.some((voterId) => String(voterId) === userIdString);
+  const hasDownvoted = document.downvotes.some((voterId) => String(voterId) === userIdString);
 
   if (
-    (voteType === "upvote" && hasUpvoted) ||
-    (voteType === "downvote" && hasDownvoted)
+    (voteType === 'upvote' && hasUpvoted) ||
+    (voteType === 'downvote' && hasDownvoted)
   ) {
-    return document; // Do nothing, no change needed
+    return document;
   }
 
-  // Remove existing votes
   if (hasUpvoted) {
     document.upvotes.pull(userId);
   }
@@ -22,14 +32,12 @@ export const handleVote = async (Model, id, userId, voteType) => {
     document.downvotes.pull(userId);
   }
 
-  // Add new vote
-  if (voteType === "upvote") {
+  if (voteType === 'upvote') {
     document.upvotes.push(userId);
-  } else if (voteType === "downvote") {
+  } else {
     document.downvotes.push(userId);
   }
 
-  // Update vote count
   document.voteCount = document.upvotes.length - document.downvotes.length;
 
   await document.save();

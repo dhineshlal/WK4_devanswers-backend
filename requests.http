@@ -1,8 +1,10 @@
 @baseUrl = http://localhost:3000/api
-@email = devanswers-{{$guid}}@example.com
-@password = demo-password-123
+@email = bhuvana@example.com
+@password = demopassword321
+@questionId = 6b2b67aa3607818cd491086e
 @token = {{login.response.body.$.data.token}}
-@questionId = 6b2879d053efbb02c80fa762
+@dhineshlalToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMmI2NzY0MzYwNzgxOGNkNDkxMDg2OSIsImlzQWRtaW4iOmZhbHNlLCJpYXQiOjE3OTgwMDcxMTEsImV4cCI6MTc5ODYxMTkxMX0.uYmX2RNJncUtAcUGhws93wOciYFlS4nV5TsVP9rGYGo
+@createdQuestionId = {{createQuestion.response.body.$.data._id}}
 @tagId = {{getTags.response.body.$.data[0]._id}}
 
 ### Register a user
@@ -11,7 +13,7 @@ POST {{baseUrl}}/auth/register
 Content-Type: application/json
 
 {
-  "name": "API Demo User",
+  "name": "API Demo User 1",
   "email": "{{email}}",
   "password": "{{password}}"
 }
@@ -32,6 +34,16 @@ GET {{baseUrl}}/questions
 ### Get one question (run Create a question first)
 GET {{baseUrl}}/questions/{{questionId}}
 
+### List all tags
+# @name getTags
+GET {{baseUrl}}/tags
+
+### List questions for the first tag returned by List all tags
+GET {{baseUrl}}/tags/{{tagId}}/questions
+
+### List answers for a question (public)
+GET {{baseUrl}}/questions/{{questionId}}/answers
+
 ### Create a question (requires the javascript seed tag)
 # @name createQuestion
 POST {{baseUrl}}/questions
@@ -39,14 +51,40 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "title": "How do I use the DevAnswers API?",
+  "title": "This is a demo question for validation created by Bhuvana?",
   "description": "This question was created from requests.http.",
   "tags": ["javascript"]
 }
 
-### List all tags
-# @name getTags
-GET {{baseUrl}}/tags
+### Update a question (owner or admin; requires a question ID)
+PUT {{baseUrl}}/questions/{{createdQuestionId}}
+Authorization: Bearer {{dhineshlalToken}}
+Content-Type: application/json
 
-### List questions for the first tag returned by List all tags
-GET {{baseUrl}}/tags/{{tagId}}/questions
+{
+  "title": "Updated demo question for validation",
+  "description": "This question was updated from requests.http.",
+  "tags": ["javascript"]
+}
+
+### Upvote a question
+POST {{baseUrl}}/questions/{{createdQuestionId}}/upvote
+Authorization: Bearer {{token}}
+
+### Downvote a question
+POST {{baseUrl}}/questions/{{createdQuestionId}}/downvote
+Authorization: Bearer {{token}}
+
+### Create an answer (requires authentication)
+POST {{baseUrl}}/questions/{{createdQuestionId}}/answers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "answerText": "This answer was created from requests.http."
+}
+
+### Delete a question (owner or admin; run after other question requests)
+DELETE {{baseUrl}}/questions/{{createdQuestionId}}
+Authorization: Bearer {{token}}
+

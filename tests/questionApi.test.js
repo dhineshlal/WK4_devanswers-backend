@@ -130,4 +130,178 @@ describe('Questions API', () => {
         expect(response.status).toBe(400);
         expect(await Question.countDocuments()).toBe(0);
     });
+
+    it('allows the question owner to update question fields', async () => {
+        const question = await Question.create({
+            title: 'Original title',
+            description: 'Original description',
+            author: author._id,
+            tags: [tag._id],
+        });
+
+        const response = await request(app)
+            .put(`/api/questions/${question._id}`)
+            .set('Authorization', `Bearer ${token}`)
+            .send({ title: 'Updated title' });
+
+        expect(response.status).toBe(200);
+        expect(response.body.data.title).toBe('Updated title');
+        expect(response.body.data.description).toBe('Original description');
+        expect(String(response.body.data.author._id)).toBe(String(author._id));
+    });
+
+    it('allows admins but rejects other users from updating a question', async () => {
+        const question = await Question.create({
+            title: 'Question title',
+            description: 'Question description',
+            author: author._id,
+        });
+        const otherUser = await User.create({
+            name: 'Other User',
+            email: 'other@example.com',
+            password: 'password',
+        });
+        const otherToken = jwt.sign({ id: otherUser._id }, process.env.JWT_SECRET);
+
+        const forbiddenResponse = await request(app)
+            .put(`/api/questions/${question._id}`)
+            .set('Authorization', `Bearer ${otherToken}`)
+            .send({ title: 'Unauthorized title' });
+
+        expect(forbiddenResponse.status).toBe(403);
+
+        const admin = await User.create({
+            name: 'Admin User',
+            email: 'admin@example.com',
+            password: 'password',
+            isAdmin: true,
+        });
+        const adminToken = jwt.sign({ id: admin._id }, process.env.JWT_SECRET);
+        const adminResponse = await request(app)
+            .put(`/api/questions/${question._id}`)
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({ title: 'Admin title' });
+
+        expect(adminResponse.status).toBe(200);
+        expect(adminResponse.body.data.title).toBe('Admin title');
+    });
+
+    it('deletes a question and its answers for the owner', async () => {
+        const question = await Question.create({
+            title: 'Question title',
+            description: 'Question description',
+            author: author._id,
+        });
+        await Answer.create({
+            questionId: question._id,
+            answerText: 'Answer to remove',
+            author: author._id,
+        });
+
+        const response = await request(app)
+            .delete(`/api/questions/${question._id}`)
+            .set('Authorization', `Bearer ${token}`);
+
+        expect(response.status).toBe(200);
+        expect(await Question.countDocuments()).toBe(0);
+        expect(await Answer.countDocuments()).toBe(0);
+    });
+
+    it('rejects deletion by a non-owner', async () => {
+        const question = await Question.create({
+            title: 'Question title',
+            description: 'Question description',
+            author: author._id,
+        });
+        const otherUser = await User.create({
+            name: 'Other User',
+            email: 'other@example.com',
+            password: 'password',
+        });
+        const otherToken = jwt.sign({ id: otherUser._id }, process.env.JWT_SECRET);
+
+        const response = await request(app)
+            .delete(`/api/questions/${question._id}`)
+            .set('Authorization', `Bearer ${otherToken}`);
+
+        expect(response.status).toBe(403);
+        expect(await Question.countDocuments()).toBe(1);
+    });
+
+    it('upvotes a question once and switches a vote when the user downvotes', async () => {
+        const question = await Question.create({
+            title: 'Question title',
+            description: 'Question description',
+            author: author._id,
+        });
+
+        const upvoteResponse = await request(app)
+            .post(`/api/questions/${question._id}/upvote`)
+            .set('Authorization', `Bearer ${token}`);
+        const repeatedUpvoteResponse = await request(app)
+            .post(`/api/questions/${question._id}/upvote`)
+            .set('Authorization', `Bearer ${token}`);
+
+        expect(upvoteResponse.status).toBe(200);
+        expect(repeatedUpvoteResponse.body.data.upvotes).toHaveLength(1);
+        expect(repeatedUpvoteResponse.body.data.voteCount).toBe(1);
+
+        const downvoteResponse = await request(app)
+            .post(`/api/questions/${question._id}/downvote`)
+            .set('Authorization', `Bearer ${token}`);
+
+        expect(downvoteResponse.status).toBe(200);
+        expect(downvoteResponse.body.data.upvotes).toHaveLength(0);
+        expect(downvoteResponse.body.data.downvotes).toHaveLength(1);
+        expect(downvoteResponse.body.data.voteCount).toBe(-1);
+    });
+
+    it('lists answers publicly and creates an answer for an authenticated user', async () => {
+        const question = await Question.create({
+            title: 'Question title',
+            description: 'Question description',
+            author: author._id,
+        });
+        await Answer.create({
+            questionId: question._id,
+            answerText: 'Existing answer',
+            author: author._id,
+        });
+
+        const listResponse = await request(app).get(`/api/questions/${question._id}/answers`);
+
+        expect(listResponse.status).toBe(200);
+        expect(listResponse.body.data).toHaveLength(1);
+        expect(listResponse.body.data[0].author.name).toBe('Question Author');
+
+        const createResponse = await request(app)
+            .post(`/api/questions/${question._id}/answers`)
+            .set('Authorization', `Bearer ${token}`)
+            .send({ answerText: '  New answer  ' });
+
+        expect(createResponse.status).toBe(201);
+        expect(createResponse.body.data.answerText).toBe('New answer');
+        expect(createResponse.body.data.author.name).toBe('Question Author');
+        expect(await Answer.countDocuments({ questionId: question._id })).toBe(2);
+    });
+
+    it('requires authentication to create an answer and validates the answer text', async () => {
+        const question = await Question.create({
+            title: 'Question title',
+            description: 'Question description',
+            author: author._id,
+        });
+
+        const unauthenticatedResponse = await request(app)
+            .post(`/api/questions/${question._id}/answers`)
+            .send({ answerText: 'Answer' });
+        const invalidAnswerResponse = await request(app)
+            .post(`/api/questions/${question._id}/answers`)
+            .set('Authorization', `Bearer ${token}`)
+            .send({ answerText: '   ' });
+
+        expect(unauthenticatedResponse.status).toBe(401);
+        expect(invalidAnswerResponse.status).toBe(400);
+        expect(await Answer.countDocuments()).toBe(0);
+    });
 });
