@@ -26,6 +26,14 @@ const getQuestion = async (questionId) => {
     return question;
 };
 
+const parseTagNames = (tags) => {
+    if (typeof tags !== 'string') {
+        throw createAppError('Tags must be a comma-separated string', 400);
+    }
+
+    return tags.trim() ? tags.split(',') : [];
+};
+
 const resolveTags = async (tags, createMissing = false) => {
     if (!Array.isArray(tags) || tags.some((tag) => typeof tag !== 'string' || !tag.trim())) {
         throw createAppError('Tags must be an array of tag names', 400);
@@ -81,13 +89,13 @@ export const getQuestionByIdService = async (questionId) => {
     return { ...populatedQuestion.toObject(), answers };
 };
 
-export const createQuestionService = async ({ title, description, tags = [], author }) => {
+export const createQuestionService = async ({ title, description, tags = '', author }) => {
     if (typeof title !== 'string' || !title.trim()
         || typeof description !== 'string' || !description.trim()) {
         throw createAppError('Title and description are required', 400);
     }
 
-    const tagIds = await resolveTags(tags, true);
+    const tagIds = await resolveTags(parseTagNames(tags), true);
 
     const question = await Question.create({
         title: title.trim(),
@@ -130,7 +138,7 @@ export const updateQuestionService = async (questionId, updates, requester) => {
         question.description = updates.description.trim();
     }
     if (Object.hasOwn(updates, 'tags')) {
-        question.tags = await resolveTags(updates.tags, true);
+        question.tags = await resolveTags(parseTagNames(updates.tags), true);
     }
 
     await question.save();

@@ -102,7 +102,7 @@ describe('Questions API', () => {
             .send({
                 title: 'New question',
                 description: 'Question details',
-                tags: ['javascript'],
+                tags: 'javascript',
             });
 
         expect(response.status).toBe(201);
@@ -128,7 +128,7 @@ describe('Questions API', () => {
             .send({
                 title: 'New question',
                 description: 'Question details',
-                tags: ['javascript', 'nodejs'],
+                tags: 'javascript, nodejs',
             });
 
         expect(response.status).toBe(201);
@@ -159,7 +159,7 @@ describe('Questions API', () => {
         expect(String(response.body.data.author._id)).toBe(String(author._id));
     });
 
-    it('updates tags from an array and creates missing tags', async () => {
+    it('updates tags from a comma-separated string and creates missing tags', async () => {
         const question = await Question.create({
             title: 'Question title',
             description: 'Question description',
@@ -170,7 +170,7 @@ describe('Questions API', () => {
         const response = await request(app)
             .put(`/api/questions/${question._id}`)
             .set('Authorization', `Bearer ${token}`)
-            .send({ tags: ['javascript', 'nodejs', 'db'] });
+            .send({ tags: 'javascript, nodejs, db' });
 
         expect(response.status).toBe(200);
         expect(response.body.data.tags.map(({ name }) => name))
