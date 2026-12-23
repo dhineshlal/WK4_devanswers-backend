@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
 import { createAppError } from '../utils/createAppError.js';
 
-export const handleVote = async (Model, id, userId, voteType) => {
+export const handleVote = async (Model, id, userId, voteType, entityName = 'Question') => {
   if (!mongoose.isValidObjectId(id)) {
-    throw createAppError('Invalid question ID', 400);
+    throw createAppError(`Invalid ${entityName.toLowerCase()} ID`, 400);
   }
   if (voteType !== 'upvote' && voteType !== 'downvote') {
     throw createAppError('Invalid vote type', 400);
@@ -11,7 +11,7 @@ export const handleVote = async (Model, id, userId, voteType) => {
 
   const document = await Model.findById(id);
   if (!document) {
-    throw createAppError('Question not found', 404);
+    throw createAppError(`${entityName} not found`, 404);
   }
 
   const userIdString = String(userId);

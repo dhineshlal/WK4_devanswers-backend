@@ -5,6 +5,7 @@
 @token = {{login.response.body.$.data.token}}
 @dhineshlalToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMmI2NzY0MzYwNzgxOGNkNDkxMDg2OSIsImlzQWRtaW4iOmZhbHNlLCJpYXQiOjE3OTgwMDcxMTEsImV4cCI6MTc5ODYxMTkxMX0.uYmX2RNJncUtAcUGhws93wOciYFlS4nV5TsVP9rGYGo
 @createdQuestionId = {{createQuestion.response.body.$.data._id}}
+@createdAnswerId = {{createAnswer.response.body.$.data._id}}
 @tagId = {{getTags.response.body.$.data[0]._id}}
 
 ### Register a user
@@ -76,6 +77,7 @@ POST {{baseUrl}}/questions/{{createdQuestionId}}/downvote
 Authorization: Bearer {{token}}
 
 ### Create an answer (requires authentication)
+# @name createAnswer
 POST {{baseUrl}}/questions/{{createdQuestionId}}/answers
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -83,6 +85,27 @@ Content-Type: application/json
 {
   "answerText": "This answer was created from requests.http."
 }
+
+### Update an answer (owner or admin)
+PUT {{baseUrl}}/answers/{{createdAnswerId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "answerText": "This answer was updated from requests.http."
+}
+
+### Upvote an answer
+POST {{baseUrl}}/answers/{{createdAnswerId}}/upvote
+Authorization: Bearer {{token}}
+
+### Downvote an answer
+POST {{baseUrl}}/answers/{{createdAnswerId}}/downvote
+Authorization: Bearer {{token}}
+
+### Delete an answer (owner or admin)
+DELETE {{baseUrl}}/answers/{{createdAnswerId}}
+Authorization: Bearer {{token}}
 
 ### Delete a question (owner or admin; run after other question requests)
 DELETE {{baseUrl}}/questions/{{createdQuestionId}}
