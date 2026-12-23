@@ -53,7 +53,7 @@ describe('Questions API', () => {
         expect(response.body.data[0].answerCount).toBe(2);
     });
 
-    it('gets a question publicly with all answers and their authors', async () => {
+    it('gets a question publicly with all answers and increments its views', async () => {
         const question = await Question.create({
             title: 'Question title',
             description: 'Question description',
@@ -67,6 +67,7 @@ describe('Questions API', () => {
         });
 
         const response = await request(app).get(`/api/questions/${question._id}`);
+        const secondResponse = await request(app).get(`/api/questions/${question._id}`);
 
         expect(response.status).toBe(200);
         expect(response.body.data.author.name).toBe('Question Author');
@@ -74,6 +75,9 @@ describe('Questions API', () => {
         expect(response.body.data.answers).toHaveLength(1);
         expect(response.body.data.answers[0].answerText).toBe('Helpful answer');
         expect(response.body.data.answers[0].author.name).toBe('Question Author');
+        expect(response.body.data.views).toBe(1);
+        expect(secondResponse.body.data.views).toBe(2);
+        expect((await Question.findById(question._id)).views).toBe(2);
     });
 
     it('returns 404 when a valid question ID does not exist', async () => {

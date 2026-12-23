@@ -52,7 +52,15 @@ export const getAllQuestionsService = async () => {
 };
 
 export const getQuestionByIdService = async (questionId) => {
-    const question = await getQuestion(questionId);
+    validateQuestionId(questionId);
+    const question = await Question.findByIdAndUpdate(
+        questionId,
+        { $inc: { views: 1 } },
+        { new: true },
+    );
+    if (!question) {
+        throw createAppError('Question not found', 404);
+    }
 
     const answers = await Answer.find({ questionId: question._id })
         .populate({ path: 'author', select: 'name' });
