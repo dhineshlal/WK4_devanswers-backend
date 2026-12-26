@@ -106,7 +106,7 @@ describe('createQuestionService', () => {
         const result = await createQuestionService({
             title: '  New question  ',
             description: '  Details  ',
-            tags: ['javascript', 'nodejs', 'javascript'],
+            tags: 'javascript, nodejs, javascript',
             author: author._id,
         });
 
@@ -138,7 +138,10 @@ describe('createQuestionService', () => {
             description: 'Details',
             tags: ['javascript', ' '],
             author: author._id,
-        })).rejects.toMatchObject({ message: 'Tags must be an array of tag names', statusCode: 400 });
+        })).rejects.toMatchObject({
+            message: 'Tags must be a comma-separated string',
+            statusCode: 400,
+        });
         expect(await Question.countDocuments()).toBe(0);
     });
 });
@@ -160,7 +163,7 @@ describe('updateQuestionService', () => {
         const question = await createQuestion();
 
         const result = await updateQuestionService(question._id, {
-            tags: ['javascript', 'nodejs'],
+            tags: 'javascript, nodejs',
         }, ownerRequester());
 
         expect(result.tags.map(({ name }) => name)).toEqual(['javascript', 'nodejs']);

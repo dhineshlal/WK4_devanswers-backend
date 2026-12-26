@@ -208,7 +208,7 @@ describe('POST /api/questions', () => {
             .send({
                 title: '  New question  ',
                 description: '  Question details  ',
-                tags: ['javascript', 'nodejs'],
+                tags: 'javascript, nodejs',
             });
 
         expect(response.status).toBe(201);
@@ -236,7 +236,7 @@ describe('POST /api/questions', () => {
         const invalidTagsResponse = await request(app)
             .post('/api/questions')
             .set('Authorization', `Bearer ${token}`)
-            .send({ title: 'Question', description: 'Details', tags: 'javascript' });
+            .send({ title: 'Question', description: 'Details', tags: ['javascript'] });
 
         expect(missingTextResponse.status).toBe(400);
         expect(invalidTagsResponse.status).toBe(400);
